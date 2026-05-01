@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ngrok-clone — Secure Tunnels</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+<style>
+/* ── Reset & Base ───────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:         #0d0d0d;
+  --bg-1:       #131313;
+  --bg-2:       #1a1a1a;
+  --bg-3:       #222222;
+  --border:     rgba(255,255,255,0.08);
+  --border-hi:  rgba(255,255,255,0.14);
+  --green:      #00d48b;
+  --green-dim:  #00a86b;
+  --green-glow: rgba(0,212,139,0.15);
+  --green-bg:   rgba(0,212,139,0.08);
+  --red:        #ff4d4d;
+  --red-bg:     rgba(255,77,77,0.1);
+  --yellow:     #f5a623;
+  --yellow-bg:  rgba(245,166,35,0.1);
+  --blue:       #4d9fff;
+  --text:       #e8e8e8;
+  --text-2:     #999;
+  --text-3:     #555;
+  --mono:       'DM Mono', monospace;
+  --sans:       'DM Sans', sans-serif;
+  --radius:     8px;
+  --radius-lg:  12px;
+  --transition: 150ms cubic-bezier(0.4,0,0.2,1);
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Scrollbar ──────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bg-3); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-hi); }
+
+/* ── Layout ─────────────────────────────────────────────────────── */
+.app { display: flex; flex-direction: column; height: 100vh; }
+
+/* ── Topbar ─────────────────────────────────────────────────────── */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 52px;
+  padding: 0 20px;
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 32px;
+  text-decoration: none;
+}
+.logo-mark {
+  width: 28px; height: 28px;
+  background: var(--green);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.logo-mark svg { width: 16px; height: 16px; }
+.logo-text {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+  letter-spacing: -0.3px;
+}
+.logo-text span { color: var(--green); }
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+}
+.nav-item {
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--transition), background var(--transition);
+  border: none;
+  background: none;
+}
+.nav-item:hover { color: var(--text); background: var(--bg-2); }
+.nav-item.active { color: var(--text); background: var(--bg-2); }
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 3px var(--green-glow);
+  animation: pulse-dot 2s ease infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { box-shadow: 0 0 0 3px var(--green-glow); }
+  50% { box-shadow: 0 0 0 5px rgba(0,212,139,0.06); }
+}
+.status-text { font-size: 12px; color: var(--text-2); font-family: var(--mono); }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: var(--sans);
+  cursor: pointer;
+  transition: all var(--transition);
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.btn-primary {
+  background: var(--green);
+  color: #000;
+  border-color: var(--green);
+}
+.btn-primary:hover {
+  background: #00f0a0;
+  border-color: #00f0a0;
+  box-shadow: 0 0 20px var(--green-glow);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--text-2);
+  border-color: var(--border);
+}
+.btn-ghost:hover {
+  color: var(--text);
+  border-color: var(--border-hi);
+  background: var(--bg-2);
+}
+.btn-danger {
+  background: transparent;
+  color: var(--red);
+  border-color: rgba(255,77,77,0.3);
+}
+.btn-danger:hover {
+  background: var(--red-bg);
+  border-color: var(--red);
+}
+.btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+/* ── Main content ───────────────────────────────────────────────── */
+.main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ── Sidebar ────────────────────────────────────────────────────── */
+.sidebar {
+  width: 280px;
+  flex-shrink: 0;
+  background: var(--bg-1);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.sidebar-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+}
+
+.tunnel-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.tunnel-item {
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background var(--transition);
+  border: 1px solid transparent;
+  margin-bottom: 2px;
+  position: relative;
+}
+.tunnel-item:hover { background: var(--bg-2); border-color: var(--border); }
+.tunnel-item.active {
+  background: var(--bg-2);
+  border-color: var(--border-hi);
+}
+.tunnel-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 6px; bottom: 6px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--green);
+}
+
+.tunnel-item-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.tunnel-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--green-bg);
+  color: var(--green);
+  border: 1px solid rgba(0,212,139,0.2);
+}
+.tunnel-badge.offline {
+  background: var(--red-bg);
+  color: var(--red);
+  border-color: rgba(255,77,77,0.2);
+}
+.tunnel-id {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-3);
+}
+.tunnel-url {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+  word-break: break-all;
+  margin-bottom: 4px;
+}
+.tunnel-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.empty-state {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-3);
+}
+.empty-state-icon {
+  width: 40px; height: 40px;
+  margin: 0 auto 12px;
+  opacity: 0.3;
+}
+.empty-state p { font-size: 13px; line-height: 1.6; }
+
+/* ── Content area ───────────────────────────────────────────────── */
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* ── Welcome / no selection ─────────────────────────────────────── */
+.welcome {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px;
+}
+.welcome-icon {
+  width: 64px; height: 64px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 24px;
+}
+.welcome h2 {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  letter-spacing: -0.3px;
+}
+.welcome p {
+  color: var(--text-2);
+  max-width: 360px;
+  line-height: 1.6;
+  margin-bottom: 24px;
+}
+
+/* ── Tunnel detail ──────────────────────────────────────────────── */
+.detail-header {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  background: var(--bg-1);
+}
+.detail-breadcrumb {
+  font-size: 11px;
+  color: var(--text-3);
+  margin-bottom: 8px;
+  font-family: var(--mono);
+}
+.detail-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.detail-url {
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--text);
+  letter-spacing: -0.3px;
+}
+.detail-url .green { color: var(--green); }
+.detail-actions { display: flex; gap: 8px; }
+
+.stats-row {
+  display: flex;
+  gap: 16px;
+  margin-top: 4px;
+}
+.stat-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-2);
+  font-family: var(--mono);
+}
+.stat-chip span { color: var(--text); font-weight: 500; }
+
+/* ── Tabs ───────────────────────────────────────────────────────── */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  background: var(--bg-1);
+  flex-shrink: 0;
+}
+.tab {
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color var(--transition), border-color var(--transition);
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--green); border-bottom-color: var(--green); }
+.tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--bg-3);
+  color: var(--text-2);
+  font-size: 10px;
+  font-weight: 600;
+  margin-left: 6px;
+}
+
+/* ── Request inspector ──────────────────────────────────────────── */
+.inspector {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+.req-list {
+  width: 340px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+
+.req-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0;
+  background: var(--bg);
+  z-index: 1;
+}
+.req-list-title { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
+
+.req-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background var(--transition);
+}
+.req-item:hover { background: var(--bg-2); }
+.req-item.active { background: var(--bg-2); }
+
+.method-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  min-width: 40px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.method-GET    { background: rgba(77,159,255,0.12); color: var(--blue); }
+.method-POST   { background: rgba(0,212,139,0.1);   color: var(--green); }
+.method-PUT    { background: rgba(245,166,35,0.1);  color: var(--yellow); }
+.method-DELETE { background: var(--red-bg);          color: var(--red); }
+.method-PATCH  { background: rgba(180,100,255,0.1); color: #b464ff; }
+
+.req-info { flex: 1; min-width: 0; }
+.req-path {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+.req-meta { font-size: 11px; color: var(--text-3); display: flex; gap: 8px; }
+
+.status-code {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.status-2xx { color: var(--green); }
+.status-3xx { color: var(--yellow); }
+.status-4xx { color: var(--red); }
+.status-5xx { color: var(--red); }
+
+/* ── Request detail ─────────────────────────────────────────────── */
+.req-detail {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px;
+}
+
+.req-detail-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-3);
+  gap: 8px;
+}
+
+.detail-section { margin-bottom: 24px; }
+.detail-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+  margin-bottom: 10px;
+}
+
+.kv-table { width: 100%; border-collapse: collapse; }
+.kv-table tr { border-bottom: 1px solid var(--border); }
+.kv-table tr:last-child { border-bottom: none; }
+.kv-table td {
+  padding: 7px 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  vertical-align: top;
+}
+.kv-table td:first-child { color: var(--text-2); width: 180px; padding-right: 16px; }
+.kv-table td:last-child { color: var(--text); word-break: break-all; }
+
+.code-block {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.6;
+}
+
+/* ── Create tunnel modal ────────────────────────────────────────── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+  opacity: 0; pointer-events: none;
+  transition: opacity 200ms;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+
+.modal {
+  background: var(--bg-1);
+  border: 1px solid var(--border-hi);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  width: 440px;
+  transform: translateY(8px) scale(0.98);
+  transition: transform 200ms;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+}
+.modal-overlay.open .modal { transform: none; }
+
+.modal-header { margin-bottom: 20px; }
+.modal-title { font-size: 17px; font-weight: 600; margin-bottom: 4px; letter-spacing: -0.2px; }
+.modal-sub { font-size: 13px; color: var(--text-2); }
+
+.form-group { margin-bottom: 16px; }
+.form-label { display: block; font-size: 12px; font-weight: 500; color: var(--text-2); margin-bottom: 6px; }
+.form-input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 9px 12px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.form-input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-glow);
+}
+.form-input::placeholder { color: var(--text-3); }
+
+.form-select {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 9px 12px;
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 32px;
+}
+.form-select:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-glow); }
+
+.modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px; }
+
+/* ── Terminal / CLI hint ────────────────────────────────────────── */
+.cli-hint {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.8;
+  margin-bottom: 12px;
+}
+.cli-hint .comment { color: var(--text-3); }
+.cli-hint .cmd { color: var(--text); }
+.cli-hint .arg { color: var(--green); }
+
+/* ── Overview tab ───────────────────────────────────────────────── */
+.overview {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+}
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  transition: border-color var(--transition);
+}
+.stat-card:hover { border-color: var(--border-hi); }
+.stat-card-label { font-size: 12px; color: var(--text-2); margin-bottom: 8px; font-weight: 500; }
+.stat-card-value {
+  font-size: 28px;
+  font-weight: 600;
+  font-family: var(--mono);
+  letter-spacing: -1px;
+  color: var(--text);
+}
+.stat-card-value.green { color: var(--green); }
+.stat-card-sub { font-size: 11px; color: var(--text-3); margin-top: 4px; font-family: var(--mono); }
+
+.info-card {
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.info-card-title { font-size: 13px; font-weight: 600; margin-bottom: 14px; }
+
+/* ── Toasts ─────────────────────────────────────────────────────── */
+.toast-container {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  display: flex; flex-direction: column; gap: 8px;
+  z-index: 200;
+}
+.toast {
+  background: var(--bg-2);
+  border: 1px solid var(--border-hi);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  font-size: 13px;
+  display: flex; align-items: center; gap: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  animation: toast-in 200ms ease;
+  min-width: 260px;
+}
+.toast.success { border-left: 3px solid var(--green); }
+.toast.error   { border-left: 3px solid var(--red); }
+@keyframes toast-in {
+  from { transform: translateX(100%); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+
+/* ── Copy button ────────────────────────────────────────────────── */
+.copy-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 500;
+  color: var(--text-3);
+  background: none; border: none;
+  cursor: pointer; padding: 3px 6px; border-radius: 4px;
+  transition: color var(--transition), background var(--transition);
+  font-family: var(--mono);
+}
+.copy-btn:hover { color: var(--text); background: var(--bg-3); }
+.copy-btn.copied { color: var(--green); }
+
+/* ── Live activity feed ─────────────────────────────────────────── */
+.activity-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.activity-dot.green { background: var(--green); }
+.activity-dot.red   { background: var(--red); }
+.activity-dot.yellow{ background: var(--yellow); }
+
+/* ── Animations ─────────────────────────────────────────────────── */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+.fade-in { animation: fade-in 200ms ease; }
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ── Misc ───────────────────────────────────────────────────────── */
+.text-mono { font-family: var(--mono); }
+.text-green { color: var(--green); }
+.text-red   { color: var(--red); }
+.text-dim   { color: var(--text-2); }
+.text-dimmer{ color: var(--text-3); }
+.flex { display: flex; }
+.items-center { align-items: center; }
+.gap-8 { gap: 8px; }
+.ml-auto { margin-left: auto; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ── Topbar ─────────────────────────────────────────────────── -->
+  <div class="topbar">
+    <a class="logo" href="#">
+      <div class="logo-mark">
+        <svg viewBox="0 0 16 16" fill="none">
+          <path d="M3 8C3 5.24 5.24 3 8 3s5 2.24 5 5-2.24 5-5 5-5-2.24-5-5z" fill="#000" opacity="0.3"/>
+          <path d="M8 5v6M5 8h6" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span class="logo-text">ngrok<span>-clone</span></span>
+    </a>
+
+    <nav class="nav">
+      <button class="nav-item active" onclick="setView('tunnels')">Tunnels</button>
+      <button class="nav-item" onclick="setView('traffic')">Traffic</button>
+      <button class="nav-item" onclick="setView('overview')">Overview</button>
+    </nav>
+
+    <div class="topbar-right">
+      <div style="display:flex;align-items:center;gap:6px;padding:5px 10px;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius);margin-right:4px">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+        <span class="text-mono" style="font-size:11px;color:var(--text-2)">LAN IP:</span>
+        <span class="text-mono" id="lanIP" style="font-size:11px;color:var(--green)">detecting…</span>
+      </div>
+      <div class="status-dot" id="connectionDot"></div>
+      <span class="status-text" id="connectionStatus">connected</span>
+      <button class="btn btn-primary" onclick="openModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+        </svg>
+        New Tunnel
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Main ───────────────────────────────────────────────────── -->
+  <div class="main">
+
+    <!-- ── Sidebar ──────────────────────────────────────────────── -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-title">Active Tunnels</span>
+        <span class="text-mono text-dimmer" id="tunnelCount" style="font-size:11px">0</span>
+      </div>
+      <div class="tunnel-list" id="tunnelList">
+        <div class="empty-state">
+          <svg class="empty-state-icon" viewBox="0 0 40 40" fill="none">
+            <rect x="4" y="12" width="32" height="20" rx="4" stroke="currentColor" stroke-width="2"/>
+            <path d="M13 20h14M13 25h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <p>No tunnels yet.<br>Create one to get started.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Content ──────────────────────────────────────────────── -->
+    <div class="content" id="content">
+      <div class="welcome" id="welcomeScreen">
+        <div class="welcome-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.5">
+            <path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            <path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h2>Select a tunnel</h2>
+        <p>Choose a tunnel from the sidebar to inspect traffic, view requests, and manage your connections.</p>
+        <div style="background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;text-align:left;margin-bottom:20px;max-width:400px">
+          <div style="font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.08em;font-weight:600;margin-bottom:10px">How it works</div>
+          <div style="font-family:var(--mono);font-size:12px;color:var(--text-2);line-height:2">
+            <span style="color:var(--green)">1.</span> Create a tunnel → get a public URL<br>
+            <span style="color:var(--green)">2.</span> Share the URL with anyone on same WiFi<br>
+            <span style="color:var(--green)">3.</span> Traffic is forwarded to your local service<br>
+            <span style="color:var(--green)">4.</span> Inspect every request in real-time here
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px">
+            <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+          </svg>
+          Create your first tunnel
+        </button>
+      </div>
+
+      <div id="tunnelDetail" style="display:none; flex-direction:column; flex:1; overflow:hidden;">
+        <!-- detail header -->
+        <div class="detail-header">
+          <div class="detail-breadcrumb" id="detailBreadcrumb">Tunnels / —</div>
+          <div class="detail-title">
+            <div>
+              <div class="detail-url" id="detailUrl">—</div>
+              <div class="flex items-center gap-8" style="margin-top:6px">
+                <div class="stats-row" id="detailStats"></div>
+              </div>
+            </div>
+            <div class="detail-actions ml-auto">
+              <button class="btn btn-ghost copy-btn" id="copyUrlBtn" onclick="copyTunnelUrl()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/>
+                  <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                </svg>
+                Copy URL
+              </button>
+              <button class="btn btn-danger" onclick="deleteCurrentTunnel()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+                </svg>
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- tabs -->
+        <div class="tabs">
+          <div class="tab active" onclick="setTab('requests')" id="tab-requests">
+            Requests
+            <span class="tab-badge" id="requestBadge">0</span>
+          </div>
+          <div class="tab" onclick="setTab('overview')" id="tab-overview">Overview</div>
+        </div>
+
+        <!-- requests inspector -->
+        <div class="inspector" id="tabRequests">
+          <div class="req-list">
+            <div class="req-list-header">
+              <span class="req-list-title">Captured Requests</span>
+              <button class="copy-btn" onclick="clearLogs()">Clear</button>
+            </div>
+            <div id="requestItems">
+              <div style="padding:32px 16px; text-align:center; color:var(--text-3); font-size:13px">
+                Waiting for requests…
+              </div>
+            </div>
+          </div>
+          <div class="req-detail" id="reqDetail">
+            <div class="req-detail-empty">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:0.3">
+                <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+              </svg>
+              <span style="font-size:13px">Select a request to inspect</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- overview tab -->
+        <div class="overview" id="tabOverview" style="display:none">
+          <div class="overview-grid">
+            <div class="stat-card">
+              <div class="stat-card-label">Total Requests</div>
+              <div class="stat-card-value green" id="ov-requests">0</div>
+              <div class="stat-card-sub">all time</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-label">Data In</div>
+              <div class="stat-card-value" id="ov-bytes-in">0 B</div>
+              <div class="stat-card-sub">received</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-label">Data Out</div>
+              <div class="stat-card-value" id="ov-bytes-out">0 B</div>
+              <div class="stat-card-sub">sent</div>
+            </div>
+          </div>
+          <div class="info-card">
+            <div class="info-card-title">Tunnel Info</div>
+            <table class="kv-table" id="tunnelInfoTable"></table>
+          </div>
+          <div class="info-card">
+            <div class="info-card-title">How to use</div>
+            <div class="cli-hint" id="cliHint"></div>
+            <p style="font-size:12px; color:var(--text-3); margin-top:8px">
+              Point any HTTP client at the public URL — traffic will be forwarded to your local service.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Create tunnel modal ────────────────────────────────────────── -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalIfBg(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">New Tunnel</div>
+      <div class="modal-sub">Forward traffic from a public URL to your local service</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Local Address</label>
+      <input class="form-input" id="localAddr" placeholder="localhost:3000" value="localhost:8888"/>
+      <div style="font-size:11px;color:var(--text-3);margin-top:5px">The host:port of your local server</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Protocol</label>
+      <select class="form-select" id="proto">
+        <option value="http">HTTP</option>
+        <option value="https">HTTPS</option>
+        <option value="tcp">TCP</option>
+      </select>
+    </div>
+    <div class="cli-hint">
+      <div class="comment"># What this does:</div>
+      <div class="cmd">public URL <span style="color:var(--text-2)">──►</span> <span class="arg">your local service</span></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="createTunnel()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px">
+          <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Start Tunnel
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast container ───────────────────────────────────────────── -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+/* ── State ──────────────────────────────────────────────────────── */
+const state = {
+  tunnels: {},
+  selectedId: null,
+  logs: {},
+  selectedReqId: null,
+  currentTab: 'requests',
+  connected: false,
+  hostIP: '',
+};
+
+/* ── API ────────────────────────────────────────────────────────── */
+const API = {
+  async listTunnels() {
+    const r = await fetch('/api/tunnels');
+    return r.json();
+  },
+  async createTunnel(localAddr, proto) {
+    const r = await fetch('/api/tunnels', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ local_addr: localAddr, proto }),
+    });
+    return r.json();
+  },
+  async deleteTunnel(id) {
+    await fetch(`/api/tunnels/${id}`, { method: 'DELETE' });
+  },
+  async getRequests(tunnelId) {
+    const r = await fetch(`/api/tunnels/${tunnelId}/requests`);
+    return r.json();
+  },
+};
+
+/* ── SSE ────────────────────────────────────────────────────────── */
+function connectSSE() {
+  const es = new EventSource('/api/events');
+
+  es.onopen = () => {
+    state.connected = true;
+    updateConnectionStatus(true);
+  };
+
+  es.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    handleEvent(msg.event, msg.data);
+  };
+
+  es.onerror = () => {
+    state.connected = false;
+    updateConnectionStatus(false);
+    setTimeout(connectSSE, 3000);
+  };
+}
+
+function handleEvent(event, data) {
+  switch (event) {
+    case 'init':
+      data.forEach(t => { state.tunnels[t.id] = t; if (!state.logs[t.id]) state.logs[t.id] = []; });
+      // Extract host IP from any tunnel's public_url
+      if (data.length > 0) updateLanIP(data[0].public_url);
+      renderTunnelList();
+      break;
+    case 'tunnel_created':
+      state.tunnels[data.id] = data;
+      state.logs[data.id] = [];
+      updateLanIP(data.public_url);
+      renderTunnelList();
+      selectTunnel(data.id);
+      showToast(`Tunnel created: ${data.public_url}`, 'success');
+      break;
+    case 'tunnel_deleted':
+      delete state.tunnels[data.id];
+      renderTunnelList();
+      if (state.selectedId === data.id) {
+        state.selectedId = null;
+        showWelcome();
+      }
+      showToast(`Tunnel deleted`, 'error');
+      break;
+    case 'request':
+      if (!state.logs[data.tunnel_id]) state.logs[data.tunnel_id] = [];
+      state.logs[data.tunnel_id].unshift(data); // newest first
+      if (state.logs[data.tunnel_id].length > 200) state.logs[data.tunnel_id].pop();
+      // Update tunnel stats
+      if (state.tunnels[data.tunnel_id]) {
+        state.tunnels[data.tunnel_id].requests++;
+      }
+      if (state.selectedId === data.tunnel_id) {
+        renderRequestList();
+        updateRequestBadge();
+        updateDetailStats();
+      }
+      break;
+  }
+}
+
+/* ── Render ─────────────────────────────────────────────────────── */
+function renderTunnelList() {
+  const list = document.getElementById('tunnelList');
+  const count = Object.keys(state.tunnels).length;
+  document.getElementById('tunnelCount').textContent = count;
+
+  if (count === 0) {
+    list.innerHTML = `<div class="empty-state">
+      <svg class="empty-state-icon" viewBox="0 0 40 40" fill="none">
+        <rect x="4" y="12" width="32" height="20" rx="4" stroke="currentColor" stroke-width="2"/>
+        <path d="M13 20h14M13 25h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <p>No tunnels yet.<br>Create one to get started.</p>
+    </div>`;
+    return;
+  }
+
+  const tunnels = Object.values(state.tunnels).sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+  list.innerHTML = tunnels.map(t => `
+    <div class="tunnel-item ${state.selectedId === t.id ? 'active' : ''} fade-in"
+         onclick="selectTunnel('${t.id}')">
+      <div class="tunnel-item-header">
+        <span class="tunnel-badge ${t.status === 'online' ? '' : 'offline'}">${t.proto}</span>
+        <span class="tunnel-id">${t.id.slice(0,8)}</span>
+      </div>
+      <div class="tunnel-url">${formatUrl(t.public_url)}</div>
+      <div class="tunnel-meta">
+        <span>→ ${t.local_addr}</span>
+        <span>${t.requests} req</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function formatUrl(url) {
+  // Format: http://192.168.1.x:7001
+  // Highlight proto dim, IP green, port dim
+  return url.replace(/^(https?:\/\/)([^:]+):(\d+)(.*)$/, (_, proto, ip, port, rest) =>
+    `<span style="color:var(--text-2)">${proto}</span><span style="color:var(--green)">${ip}</span><span style="color:var(--text-3)">:${port}${rest}</span>`
+  );
+}
+
+function selectTunnel(id) {
+  state.selectedId = id;
+  state.selectedReqId = null;
+
+  // Highlight in sidebar
+  renderTunnelList();
+
+  const tunnel = state.tunnels[id];
+  if (!tunnel) return;
+
+  // Show detail pane
+  document.getElementById('welcomeScreen').style.display = 'none';
+  const detail = document.getElementById('tunnelDetail');
+  detail.style.display = 'flex';
+
+  document.getElementById('detailBreadcrumb').textContent = `Tunnels / ${id.slice(0,8)}`;
+  document.getElementById('detailUrl').innerHTML = formatUrl(tunnel.public_url);
+
+  updateDetailStats();
+  renderRequestList();
+  updateRequestBadge();
+  renderOverviewTab(tunnel);
+
+  // Fetch fresh logs
+  API.getRequests(id).then(logs => {
+    if (logs) {
+      state.logs[id] = logs.reverse(); // newest first
+      renderRequestList();
+      updateRequestBadge();
+    }
+  });
+}
+
+function updateDetailStats() {
+  const tunnel = state.tunnels[state.selectedId];
+  if (!tunnel) return;
+  const stats = document.getElementById('detailStats');
+  const age = formatAge(tunnel.created_at);
+  stats.innerHTML = `
+    <div class="stat-chip">
+      <div class="activity-dot ${tunnel.status === 'online' ? 'green' : 'red'}"></div>
+      <span>${tunnel.status}</span>
+    </div>
+    <div class="stat-chip">Requests: <span>${tunnel.requests}</span></div>
+    <div class="stat-chip">Age: <span>${age}</span></div>
+    <div class="stat-chip">→ <span>${tunnel.local_addr}</span></div>
+  `;
+}
+
+function renderRequestList() {
+  const logs = state.logs[state.selectedId] || [];
+  const container = document.getElementById('requestItems');
+
+  if (logs.length === 0) {
+    container.innerHTML = `<div style="padding:32px 16px; text-align:center; color:var(--text-3); font-size:13px">
+      Waiting for requests…<br>
+      <span style="font-size:11px;margin-top:4px;display:block">Try opening the tunnel URL in your browser</span>
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = logs.map(r => `
+    <div class="req-item ${state.selectedReqId === r.id ? 'active' : ''}" onclick="selectRequest('${r.id}')">
+      <span class="method-badge method-${r.method}">${r.method}</span>
+      <div class="req-info">
+        <div class="req-path">${r.path || '/'}</div>
+        <div class="req-meta">
+          <span>${formatTime(r.timestamp)}</span>
+          <span>${r.duration_ms}ms</span>
+        </div>
+      </div>
+      <span class="status-code status-${Math.floor(r.status_code/100)}xx">${r.status_code}</span>
+    </div>
+  `).join('');
+}
+
+function selectRequest(id) {
+  state.selectedReqId = id;
+  renderRequestList();
+
+  const logs = state.logs[state.selectedId] || [];
+  const req = logs.find(r => r.id === id);
+  if (!req) return;
+
+  const detail = document.getElementById('reqDetail');
+  const statusClass = `status-${Math.floor(req.status_code/100)}xx`;
+
+  const headersRows = Object.entries(req.headers || {}).map(([k,v]) =>
+    `<tr><td>${k}</td><td>${escHtml(v)}</td></tr>`
+  ).join('');
+
+  detail.innerHTML = `
+    <div class="fade-in">
+      <div class="detail-section">
+        <div class="detail-section-title">Summary</div>
+        <table class="kv-table">
+          <tr><td>Method</td><td><span class="method-badge method-${req.method}">${req.method}</span></td></tr>
+          <tr><td>Path</td><td class="text-mono">${escHtml(req.path || '/')}</td></tr>
+          <tr><td>Status</td><td><span class="status-code ${statusClass}">${req.status_code}</span></td></tr>
+          <tr><td>Duration</td><td class="text-mono">${req.duration_ms}ms</td></tr>
+          <tr><td>Remote</td><td class="text-mono">${escHtml(req.remote_addr || '—')}</td></tr>
+          <tr><td>Time</td><td class="text-mono">${new Date(req.timestamp).toLocaleString()}</td></tr>
+          <tr><td>Bytes in</td><td class="text-mono">${formatBytes(req.bytes_in)}</td></tr>
+          <tr><td>Bytes out</td><td class="text-mono">${formatBytes(req.bytes_out)}</td></tr>
+        </table>
+      </div>
+      ${headersRows ? `
+      <div class="detail-section">
+        <div class="detail-section-title">Request Headers</div>
+        <table class="kv-table">${headersRows}</table>
+      </div>` : ''}
+    </div>
+  `;
+}
+
+function renderOverviewTab(tunnel) {
+  document.getElementById('ov-requests').textContent = tunnel.requests;
+  document.getElementById('ov-bytes-in').textContent = formatBytes(tunnel.bytes_in);
+  document.getElementById('ov-bytes-out').textContent = formatBytes(tunnel.bytes_out);
+
+  document.getElementById('tunnelInfoTable').innerHTML = `
+    <tr><td>Tunnel ID</td><td>${tunnel.id}</td></tr>
+    <tr><td>Public URL</td><td><b style="color:var(--green)">${tunnel.public_url}</b></td></tr>
+    <tr><td>Public Port</td><td>${tunnel.public_port}</td></tr>
+    <tr><td>Local Address</td><td>${tunnel.local_addr}</td></tr>
+    <tr><td>Protocol</td><td>${tunnel.proto}</td></tr>
+    <tr><td>Status</td><td><span style="color:var(--green)">${tunnel.status}</span></td></tr>
+    <tr><td>Created</td><td>${new Date(tunnel.created_at).toLocaleString()}</td></tr>
+  `;
+
+  document.getElementById('cliHint').innerHTML = `
+    <div class="comment"># Share with anyone on the same WiFi:</div>
+    <div class="cmd">open  <span class="arg">${tunnel.public_url}</span></div>
+    <br>
+    <div class="comment"># Test with curl:</div>
+    <div class="cmd">curl  <span class="arg">${tunnel.public_url}/</span></div>
+    <div class="cmd">curl  <span class="arg">${tunnel.public_url}/api/data</span></div>
+    <br>
+    <div class="comment"># Send to a friend on same network:</div>
+    <div class="cmd">URL = <span class="arg">${tunnel.public_url}</span></div>
+  `;
+}
+
+function updateRequestBadge() {
+  const logs = state.logs[state.selectedId] || [];
+  document.getElementById('requestBadge').textContent = logs.length;
+}
+
+function showWelcome() {
+  document.getElementById('welcomeScreen').style.display = 'flex';
+  document.getElementById('tunnelDetail').style.display = 'none';
+}
+
+/* ── UI actions ─────────────────────────────────────────────────── */
+function setTab(tab) {
+  state.currentTab = tab;
+  document.getElementById('tabRequests').style.display = tab === 'requests' ? 'flex' : 'none';
+  document.getElementById('tabOverview').style.display  = tab === 'overview'  ? 'block' : 'none';
+  document.getElementById('tab-requests').className = `tab ${tab === 'requests' ? 'active' : ''}`;
+  document.getElementById('tab-overview').className  = `tab ${tab === 'overview'  ? 'active' : ''}`;
+
+  if (tab === 'overview' && state.selectedId) {
+    renderOverviewTab(state.tunnels[state.selectedId]);
+  }
+}
+
+function openModal() {
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('localAddr').focus(), 100);
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+function closeModalIfBg(e) { if (e.target === e.currentTarget) closeModal(); }
+
+async function createTunnel() {
+  const localAddr = document.getElementById('localAddr').value.trim();
+  const proto     = document.getElementById('proto').value;
+  if (!localAddr) { showToast('Enter a local address', 'error'); return; }
+  closeModal();
+  try {
+    await API.createTunnel(localAddr, proto);
+  } catch(e) {
+    showToast('Failed to create tunnel', 'error');
+  }
+}
+
+async function deleteCurrentTunnel() {
+  if (!state.selectedId) return;
+  if (!confirm('Delete this tunnel?')) return;
+  await API.deleteTunnel(state.selectedId);
+}
+
+function clearLogs() {
+  if (state.selectedId) {
+    state.logs[state.selectedId] = [];
+    renderRequestList();
+    updateRequestBadge();
+    document.getElementById('reqDetail').innerHTML = `
+      <div class="req-detail-empty">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:0.3">
+          <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+        </svg>
+        <span style="font-size:13px">Select a request to inspect</span>
+      </div>`;
+  }
+}
+
+function copyTunnelUrl() {
+  const tunnel = state.tunnels[state.selectedId];
+  if (!tunnel) return;
+  navigator.clipboard.writeText(tunnel.public_url).then(() => {
+    const btn = document.getElementById('copyUrlBtn');
+    btn.classList.add('copied');
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Copy URL`;
+    }, 1500);
+  });
+}
+
+function updateConnectionStatus(connected) {
+  const dot  = document.getElementById('connectionDot');
+  const text = document.getElementById('connectionStatus');
+  if (connected) {
+    dot.style.background = 'var(--green)';
+    text.textContent = 'connected';
+  } else {
+    dot.style.background = 'var(--red)';
+    text.textContent = 'reconnecting…';
+  }
+}
+
+function setView(v) {
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+/* ── Toast ──────────────────────────────────────────────────────── */
+function showToast(msg, type='success') {
+  const c = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      ${type === 'success'
+        ? '<path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3" stroke-linecap="round"/>'
+        : '<circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>'}
+    </svg>
+    ${escHtml(msg)}
+  `;
+  c.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function updateLanIP(publicUrl) {
+  // Extract IP from http://192.168.x.x:port
+  const m = publicUrl.match(/^https?:\/\/([^:]+)/);
+  if (m) {
+    document.getElementById('lanIP').textContent = m[1];
+    state.hostIP = m[1];
+  }
+}
+
+/* ── Helpers ────────────────────────────────────────────────────── */
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function formatBytes(n) {
+  if (!n || n === 0) return '0 B';
+  const u = ['B','KB','MB','GB'];
+  let i = 0;
+  while (n >= 1024 && i < u.length-1) { n /= 1024; i++; }
+  return `${n.toFixed(i ? 1 : 0)} ${u[i]}`;
+}
+
+function formatTime(ts) {
+  if (!ts) return '—';
+  const d = new Date(ts);
+  return d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+
+function formatAge(ts) {
+  const ms = Date.now() - new Date(ts).getTime();
+  if (ms < 60000) return `${Math.floor(ms/1000)}s`;
+  if (ms < 3600000) return `${Math.floor(ms/60000)}m`;
+  return `${Math.floor(ms/3600000)}h`;
+}
+
+/* ── Keyboard shortcuts ─────────────────────────────────────────── */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); openModal(); }
+});
+
+/* ── Init ───────────────────────────────────────────────────────── */
+connectSSE();
+// Refresh stats every 5s
+setInterval(() => {
+  if (state.selectedId) updateDetailStats();
+}, 5000);
+</script>
+</body>
+</html>
